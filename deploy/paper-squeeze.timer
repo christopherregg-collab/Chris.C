@@ -1,0 +1,10 @@
+[Unit]
+Description=Run paper-squeeze.service every 5 minutes
+
+[Timer]
+OnBootSec=4min
+OnUnitActiveSec=5min
+Unit=paper-squeeze.service
+
+[Install]
+WantedBy=timers.target

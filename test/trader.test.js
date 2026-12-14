@@ -519,3 +519,54 @@ test("the live short bot keeps its own state, separate from the demo one", async
   assert.equal(r.status, 0);
   assert.match(r.stdout, /^LIVE Big Swing Short \/ Conservative, pot \$60/);
 });
+
+// --- Squeeze Breakout and the beat-BTC filter --------------------------------------
+
+test("the squeeze bot matches the backtester on the same candles", async () => {
+  const hourly = syntheticMarket({ hours: 300 * 24, seed: 17, symbols: ["BTC-USDT", "ETH-USDT"], startPrices: [60000, 3000] });
+  const data = Object.fromEntries(Object.entries(hourly).map(([sym, c]) =>
+    [sym, resample(c, 4 * HOUR, HOUR).filter((b) => b.complete).map(({ end, complete, ...b }) => b)]));
+  const strategy = { ...STRATEGIES.squeeze, symbols: ["BTC-USDT", "ETH-USDT"], volumeMult: 1.0, kcMult: 2 };
+  const { state } = await replay(strategy, data);
+  const bt = runBacktest({
+    strategy, level: LEVELS.conservative, ladder: LADDER, limits: { ...LIMITS, killSwitch: null },
+    costs: { ...COSTS, takerFee: 0, makerFee: 0, slippage: 0, defaultFundingRate: 0 },
+    specs: { "BTC-USDT": { qtyStep: 0.0001, minQty: 0.0001 }, "ETH-USDT": { qtyStep: 0.0001, minQty: 0.0001 } }, data, startEquity: 1000,
+  });
+  assert.ok(bt.trades.length >= 3, `backtest made ${bt.trades.length} trades`);
+  assert.ok(state.trades.length >= 3, `trader made ${state.trades.length} trades`);
+  const btEntries = new Set(bt.trades.map((t) => `${t.symbol}@${t.openTime}`));
+  const matched = state.trades.filter((t) => btEntries.has(`${t.sym}@${Date.parse(t.openedAt) - strategy.barMs}`)).length;
+  assert.ok(matched / state.trades.length >= 0.7, `only ${matched} of ${state.trades.length} entries match`);
+});
+
+test("without BTC's prices, a bot with the beat-BTC filter opens nothing", async () => {
+  const strategy = { ...STRATEGIES.swing, symbols: ["ETH-USDT"], breakout: 3, adxMin: 0, volumeMult: 0, trendFilters: [], pyramid: null, rsFilter: { symbol: "BTC-USDT", bars: 5 } };
+  const flat = Array.from({ length: 80 }, (_, i) => ({ time: i * 4 * HOUR, open: 100, high: 101, low: 99, close: 100, volume: 1 }));
+  const candles = [...flat, { time: 80 * 4 * HOUR, open: 100, high: 106, low: 100, close: 105, volume: 1 }];
+  const placed = [];
+  const ex = {
+    specs: async () => ({ "ETH-USDT": SPEC }), positions: async () => [], pendingOrders: async () => [], pendingStops: async () => [],
+    candles: async (sym) => { if (sym === "BTC-USDT") throw new Error("BTC candles down"); return candles; },
+    setLeverage: async () => {}, placeLimit: async (...a) => { placed.push(a); return "1"; },
+  };
+  const events = [];
+  await runOnce({ ex, strategy, level: LEVELS.conservative, ladderRules: LADDER, limits: LIMITS, pot: 60, state: initialState(60), now: 81 * 4 * HOUR + 60_000, log: (e) => events.push(e) });
+  assert.equal(placed.length, 0);
+  assert.ok(events.some((e) => e.type.startsWith("relative strength unavailable")));
+});
+
+test("with BTC's prices, the filter lets an outperforming coin through", async () => {
+  const strategy = { ...STRATEGIES.swing, symbols: ["ETH-USDT"], breakout: 3, adxMin: 0, volumeMult: 0, trendFilters: [], pyramid: null, rsFilter: { symbol: "BTC-USDT", bars: 5 } };
+  const flat = Array.from({ length: 80 }, (_, i) => ({ time: i * 4 * HOUR, open: 100, high: 101, low: 99, close: 100, volume: 1 }));
+  const eth = [...flat, { time: 80 * 4 * HOUR, open: 100, high: 106, low: 100, close: 105, volume: 1 }];
+  const btc = eth.map((c) => ({ ...c, open: 50, high: 50.5, low: 49.5, close: 50 })); // BTC flat: ETH outperforms
+  const placed = [];
+  const ex = {
+    specs: async () => ({ "ETH-USDT": SPEC }), positions: async () => [], pendingOrders: async () => [], pendingStops: async () => [],
+    candles: async (sym) => (sym === "BTC-USDT" ? btc : eth),
+    setLeverage: async () => {}, placeLimit: async (...a) => { placed.push(a); return "1"; },
+  };
+  await runOnce({ ex, strategy, level: LEVELS.conservative, ladderRules: LADDER, limits: LIMITS, pot: 60, state: initialState(60), now: 81 * 4 * HOUR + 60_000 });
+  assert.equal(placed.length, 1);
+});

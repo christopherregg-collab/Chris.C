@@ -6,6 +6,11 @@ on the server, stop it with `bash deploy/paper-active.sh stop`; it shows as Stra
 dashboard, and `node scripts/paper-trader.js --active --status` shows its state. Each bot skips a
 coin that already has a position or order it didn't place, so they never merge positions.
 
+**Squeeze Breakout** (4h, 13 coins: a breakout right after a volatility squeeze, with a volume
+spike, Big Swing's exits, $100 pot) runs on demo first: `bash deploy/paper-squeeze.sh` to start,
+`bash deploy/paper-squeeze.sh stop` to stop, `node scripts/paper-trader.js --squeeze --status` for
+its state. It shows in the weekly report; once its first trades look right, `go-live.sh squeeze`.
+
 A third, **demo-only experiment**, **Big Swing Short**, shorts 4h breakdowns on the six majors while
 BTC's daily close is below its EMA 50, with a take-profit order at 3x the risk ($60 pot, Strategy 4
 on the dashboard). Its backtest edge faded in the recent half, so it's there to gather evidence and

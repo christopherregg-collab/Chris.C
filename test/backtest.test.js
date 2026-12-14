@@ -208,7 +208,9 @@ test("signals respect the higher-timeframe trend filter", () => {
 test("the real strategies run on simulated data without errors", () => {
   for (const strategy of Object.values(STRATEGIES)) {
     const s = { ...strategy, symbols: strategy.symbols.slice(0, 3) };
-    const hourly = syntheticMarket({ symbols: s.symbols, hours: 120 * 24 });
+    // Also simulate any reference coin the strategy compares against (BTC for rsFilter/shortRegime).
+    const refs = [s.rsFilter?.symbol, s.shortRegime?.symbol].filter(Boolean);
+    const hourly = syntheticMarket({ symbols: [...new Set([...s.symbols, ...refs])], hours: 120 * 24 });
     const data = Object.fromEntries(Object.entries(hourly).map(([sym, c]) =>
       [sym, resample(c, s.barMs, HOUR).filter((x) => x.complete).map(({ end, complete, ...x }) => x)]));
     const specs = Object.fromEntries(s.symbols.map((sym) => [sym, DEFAULT_SPECS[sym] ?? { qtyStep: 1e-6, minQty: 1e-6 }]));

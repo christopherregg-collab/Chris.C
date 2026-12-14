@@ -57,7 +57,7 @@ if (opt.synthetic) {
 } else {
   // Each candle length loads only the coins of the strategies that use it.
   for (const ms of barLengths) {
-    const coins = [...new Set(Object.values(STRATEGIES).filter((s) => s.barMs === ms).flatMap((s) => s.symbols))];
+    const coins = [...new Set(Object.values(STRATEGIES).filter((s) => s.barMs === ms).flatMap((s) => [...s.symbols, s.shortRegime?.symbol, s.rsFilter?.symbol].filter(Boolean)))];
     const loaded = loadBlofin(opt.dir ?? "data/blofin", coins, ms);
     markets[ms] = loaded.data;
     funding = { ...funding, ...loaded.funding };

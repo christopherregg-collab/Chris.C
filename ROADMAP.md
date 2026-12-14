@@ -119,6 +119,8 @@ Goal: know whether the signals would actually have made money before acting on t
   - **Breakout + retest**: worse than the plain breakout (PF ~1.3-1.6). Dropped.
   - Shorts: none clearly beat the current short bot (close below last week's low +48%, PF 1.52 vs
     +33%, PF 1.62).
+  - Decision: Squeeze Breakout becomes a fourth bot (demo first, then live with
+    `go-live.sh squeeze`); Active Swing gets the 4-week beat-BTC filter, live and demo.
 - **Backtester for the scoring signals.** Replay months of historical candles through `evaluate()`, simulate entering on
   Buy and exiting on Sell, and report win rate, profit factor, max drawdown and the result of
   just holding. Include exchange fees and slippage.

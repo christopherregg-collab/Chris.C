@@ -15,7 +15,7 @@ const barLengths = [...new Set(strategies.map((s) => s.barMs))];
 
 let specs;
 for (const barMs of barLengths) {
-  const coins = [...new Set(strategies.filter((s) => s.barMs === barMs).flatMap((s) => s.symbols))];
+  const coins = [...new Set(strategies.filter((s) => s.barMs === barMs).flatMap((s) => [...s.symbols, s.shortRegime?.symbol, s.rsFilter?.symbol].filter(Boolean)))];
   specs = await downloadAll({ symbols: coins, days, dir, barMs });
 }
 console.log("Order size rules:", specs);

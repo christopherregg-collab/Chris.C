@@ -3,7 +3,8 @@
 #   bash deploy/go-live.sh short         Big Swing Short (experimental)
 #   bash deploy/go-live.sh swing         Big Swing (the default if no bot is named)
 #   bash deploy/go-live.sh active        Active Swing
-#   bash deploy/go-live.sh all           all three (one smoke test, then each bot)
+#   bash deploy/go-live.sh squeeze       Squeeze Breakout
+#   bash deploy/go-live.sh all           Big Swing, Active Swing and Big Swing Short (one smoke test, then each)
 #   bash deploy/go-live.sh stop short    stop one bot (open positions keep their BloFin stops)
 #   bash deploy/go-live.sh stop          stop ALL live bots and turn LIVE_TRADING off
 #
@@ -23,7 +24,8 @@ unit_for() {
     swing) echo live-trader ;;
     active) echo live-active ;;
     short) echo live-short ;;
-    *) echo "Unknown bot '$1': use swing, active or short." >&2; exit 1 ;;
+    squeeze) echo live-squeeze ;;
+    *) echo "Unknown bot '$1': use swing, active, short or squeeze." >&2; exit 1 ;;
   esac
 }
 flags_for() {
@@ -31,6 +33,7 @@ flags_for() {
     swing) echo "--live" ;;
     active) echo "--live --active" ;;
     short) echo "--live --short" ;;
+    squeeze) echo "--live --squeeze" ;;
   esac
 }
 
@@ -40,7 +43,7 @@ if [ "${1:-}" = "stop" ]; then
     systemctl disable --now "$unit.timer" >/dev/null 2>&1 || true
     echo "Live $2 stopped. Its open positions keep their stop-losses on BloFin; close them there if you want out now."
   else
-    for unit in live-trader live-active live-short; do systemctl disable --now "$unit.timer" >/dev/null 2>&1 || true; done
+    for unit in live-trader live-active live-short live-squeeze; do systemctl disable --now "$unit.timer" >/dev/null 2>&1 || true; done
     sed -i 's/^LIVE_TRADING=.*/LIVE_TRADING=off/' "$ENV"
     echo "All live bots stopped and LIVE_TRADING is off. Open positions keep their stop-losses on BloFin; close them there if you want out now."
   fi
@@ -92,4 +95,4 @@ for B in $BOTS; do
   echo "   Log:    journalctl -u $UNIT.service -n 30"
 done
 echo
-echo "Stop one: bash deploy/go-live.sh stop swing|active|short    Stop all: bash deploy/go-live.sh stop"
+echo "Stop one: bash deploy/go-live.sh stop swing|active|short|squeeze    Stop all: bash deploy/go-live.sh stop"

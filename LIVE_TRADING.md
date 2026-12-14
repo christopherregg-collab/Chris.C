@@ -1,6 +1,7 @@
 # Live trading (real money)
 
-Each bot goes live on its own: `bash deploy/go-live.sh short` (Big Swing Short, experimental),
+Each bot goes live on its own: `bash deploy/go-live.sh squeeze` (Squeeze Breakout, after its demo run),
+`bash deploy/go-live.sh short` (Big Swing Short, experimental),
 `bash deploy/go-live.sh swing` (Big Swing) or `bash deploy/go-live.sh active` (Active Swing). Stop one
 with `bash deploy/go-live.sh stop short`, or all with `bash deploy/go-live.sh stop`. Live bots share
 one real account and skip any coin another bot (or you) already holds.
