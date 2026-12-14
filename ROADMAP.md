@@ -101,6 +101,12 @@ Goal: know whether the signals would actually have made money before acting on t
   added trades and drawdown without improving results (and hurt the short bot). Decision: Big
   Swing (live and paper) moves to a 1.5 ATR stop; Active Swing keeps 2 ATR. The engine keeps
   reentryBars for later tests.
+- **Fibonacci retracement (Dec 2026).** 4h pullbacks in the daily trend's direction, Mar 2023 to
+  Dec 2026: a limit order at the 61.8% (or 50%) retracement of the last ~week's swing, stop beyond
+  78.6% (or the swing start), target the old high/low (or the 1.272 extension). No version had an
+  edge: best longs +4% with a 30% drawdown (PF 1.06), shorts mostly lost (-8% to -40%). Waiting
+  for a candle to tag the level and close back through it didn't help either (best: shorts on the
+  six majors, +1%, PF 0.88 then 1.44). Not traded; the engine keeps the fib signal for later.
 - **Backtester for the scoring signals.** Replay months of historical candles through `evaluate()`, simulate entering on
   Buy and exiting on Sell, and report win rate, profit factor, max drawdown and the result of
   just holding. Include exchange fees and slippage.

@@ -561,3 +561,45 @@ test("reentryBars buys back in once after a stop-out if price recovers past the 
   assert.ok(withRe.trades.length > without.trades.length, "a second trade after the stop-out");
   assert.equal(withRe.trades[1].side, "long");
 });
+
+// --- Fibonacci pullback ---------------------------------------------------------
+
+import { fibSetup, prepare as prepareFib } from "../lib/backtest/engine.js";
+
+const FIB = {
+  ...TEST_STRATEGY, signal: "fib", sides: "long", breakout: null, exitChannel: null, swingBars: 10,
+  minPullbackBars: 2, minSwingAtr: 4, fibEntry: 0.618, fibStop: 0.786, fibTargetExt: 0, trailAtr: 1e9,
+  entry: { type: "limit", waitBars: 3 },
+};
+// Flat at 100, an impulse to 120, then a pullback into the 38.2%-61.8% zone.
+const impulse = [[100, 105, 100, 104], [104, 110, 103, 109], [109, 115, 108, 114], [114, 120, 113, 119]];
+const pullback = [[119, 119.5, 115, 116], [116, 116.5, 111, 112], [112, 112.5, 109.5, 110]];
+
+test("fibSetup finds the swing and puts entry, stop and target at the Fibonacci levels", () => {
+  const rows = [...flat(30), ...impulse, ...pullback];
+  const candles = bars(rows);
+  const p = prepareFib(candles, FIB);
+  const f = fibSetup(p, FIB, candles.length - 1, 1);
+  assert.ok(f, "a setup on the pullback candle");
+  near(f.limit, 120 - 0.618 * (120 - 99), 1e-9); // swing from the flat low 99 to 120
+  near(f.target, 120, 1e-9);
+  assert.ok(f.stop < 120 - 0.786 * 21 && f.stop > 99);
+  assert.equal(fibSetup(p, FIB, candles.length - 1, -1), null, "no short setup in this shape");
+});
+
+test("a Fibonacci long fills at the 61.8% level and takes profit back at the swing high", () => {
+  const rows = [...flat(30), ...impulse, ...pullback, [110, 110.5, 106.8, 108], [108, 114, 107.5, 113.5], [113.5, 121, 113, 120.5], ...flat(3, 120)];
+  const r = bt(rows, { strategy: FIB });
+  const t = r.trades[0];
+  assert.ok(t, "a trade");
+  assert.equal(t.side, "long");
+  near(t.entryPrice, 120 - 0.618 * 21, 1e-6);
+  assert.equal(t.reason, "target");
+  near(t.exitPrice, 120, 1e-9);
+  assert.ok(t.r > 1.5, `reward to risk ${t.r}`);
+});
+
+test("a pullback that never reaches the entry level doesn't trade", () => {
+  const rows = [...flat(30), ...impulse, [119, 119.5, 115, 116], [116, 125, 115.5, 124], ...flat(3, 124)];
+  assert.equal(bt(rows, { strategy: FIB }).trades.length, 0);
+});
