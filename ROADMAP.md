@@ -107,6 +107,18 @@ Goal: know whether the signals would actually have made money before acting on t
   edge: best longs +4% with a 30% drawdown (PF 1.06), shorts mostly lost (-8% to -40%). Waiting
   for a candle to tag the level and close back through it didn't help either (best: shorts on the
   six majors, +1%, PF 0.88 then 1.44). Not traded; the engine keeps the fib signal for later.
+- **Breakout batch (Dec 2026, data to Dec 14).** With Big Swing's exits, longs on 4h, Mar 2023 on:
+  - **Squeeze + volume** (a 20-candle breakout within 6 candles of a Bollinger-inside-Keltner
+    squeeze, volume 1.5x, daily uptrend): 13 coins +686%, worst drop 31%, PF 2.07 (1.69 / 2.87
+    by half); every nudged setting stayed PF 1.6-2.4 (+166% to +728%), stable over start dates,
+    and only 20% of its trades overlap Big Swing's. The strongest new candidate.
+  - **Close above last week's high + volume**: 13 coins +385%, PF 1.94, stable, 33% overlap.
+  - **Beat-BTC filter** (coin outperforming BTC over 2 weeks): Big Swing on 13 coins PF 2.20 ->
+    2.57 (+281% -> +301%), returns only up at the 2-week setting. On Active Swing (1h), 2 and 4
+    weeks both improved returns and both halves (4 weeks: +102% -> +151%, PF 1.32 -> 1.52).
+  - **Breakout + retest**: worse than the plain breakout (PF ~1.3-1.6). Dropped.
+  - Shorts: none clearly beat the current short bot (close below last week's low +48%, PF 1.52 vs
+    +33%, PF 1.62).
 - **Backtester for the scoring signals.** Replay months of historical candles through `evaluate()`, simulate entering on
   Buy and exiting on Sell, and report win rate, profit factor, max drawdown and the result of
   just holding. Include exchange fees and slippage.
